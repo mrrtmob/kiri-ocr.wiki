@@ -53,6 +53,19 @@ kiri-ocr train \
     --device cuda
 ```
 
+### Using Multiple Hugging Face Datasets
+
+You can combine multiple datasets by passing them as a space-separated list. This is useful for mixing different languages or data sources. The trainer will automatically concatenate them.
+
+```bash
+kiri-ocr train \
+    --hf-dataset mrrtmob/khmer_text_v1 mrrtmob/english_text_v2 \
+    --output-dir output_model \
+    --epochs 100
+```
+
+*Note: All datasets must share the same schema (column names for image and text).*
+
 ### Using Local Data
 
 ```bash
