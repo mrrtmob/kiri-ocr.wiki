@@ -82,7 +82,75 @@ kiri-ocr init-config -o my_config.yaml
 kiri-ocr train --config my_config.yaml
 ```
 
-## 4. Monitoring Progress
+## 4. Customizing Model Architecture
+
+You can customize the Transformer encoder and decoder architecture to balance between speed and accuracy.
+
+### Architecture Parameters
+
+| Argument | Default | Description |
+| :--- | :--- | :--- |
+| `--encoder-dim` | 256 | Encoder hidden dimension |
+| `--encoder-heads` | 8 | Encoder attention heads |
+| `--encoder-layers` | 4 | Number of encoder layers |
+| `--encoder-ffn-dim` | 1024 | Encoder feedforward dimension |
+| `--decoder-dim` | 256 | Decoder hidden dimension |
+| `--decoder-heads` | 8 | Decoder attention heads |
+| `--decoder-layers` | 3 | Number of decoder layers |
+| `--decoder-ffn-dim` | 1024 | Decoder feedforward dimension |
+| `--dropout` | 0.15 | Dropout rate |
+
+### Small Model (Fast, Low Memory)
+
+For resource-constrained environments or when speed is critical:
+
+```bash
+kiri-ocr train \
+    --hf-dataset mrrtmob/khmer_english_ocr_image_line \
+    --encoder-dim 128 \
+    --encoder-layers 3 \
+    --encoder-ffn-dim 512 \
+    --decoder-dim 128 \
+    --decoder-layers 2 \
+    --decoder-ffn-dim 512 \
+    --batch-size 128 \
+    --device cuda
+```
+
+### Large Model (Higher Accuracy)
+
+For maximum accuracy when you have ample GPU memory:
+
+```bash
+kiri-ocr train \
+    --hf-dataset mrrtmob/khmer_english_ocr_image_line \
+    --encoder-dim 512 \
+    --encoder-layers 8 \
+    --encoder-ffn-dim 2048 \
+    --decoder-dim 512 \
+    --decoder-layers 6 \
+    --decoder-ffn-dim 2048 \
+    --batch-size 8 \
+    --device cuda
+```
+
+### Model Size Reference
+
+| Config | Params | VRAM | Speed | Use Case |
+| :--- | :--- | :--- | :--- | :--- |
+| Tiny (dim=128) | ~2M | ~500MB | Fast | Mobile, embedded |
+| Small (dim=256) | ~8M | ~2GB | Medium | Default, good balance |
+| Medium (dim=384) | ~18M | ~4GB | Slower | Higher accuracy |
+| Large (dim=512) | ~32M | ~8GB | Slow | Best accuracy |
+| XL (dim=768) | ~72M | ~16GB | Very Slow | Complex scripts |
+
+**Tips:**
+- `encoder_dim` must be divisible by `encoder_heads`
+- FFN dimension is typically 4x the hidden dimension
+- Match encoder/decoder dims for better results
+- Reduce `--batch-size` when using larger models
+
+## 5. Monitoring Progress
 
 During training, the system logs:
 - **Loss**: Total loss (CTC + Decoder).
@@ -92,7 +160,7 @@ During training, the system logs:
 Epoch 50/100 | Loss: 0.60 (CTC: 0.7, Dec: 0.5) | Val Acc: 78%
 ```
 
-## 5. Output Files
+## 6. Output Files
 
 The `--output-dir` will contain:
 
@@ -101,7 +169,7 @@ The `--output-dir` will contain:
 - `model_meta.json`: Metadata about the model architecture.
 - `history.json`: Training metrics log.
 
-## 6. Using Your Custom Model
+## 7. Using Your Custom Model
 
 To use your trained model with the Python API:
 

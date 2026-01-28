@@ -5,6 +5,7 @@
 * Usage
   * [CLI Reference](CLI-Reference)
   * [Python API](Python-API)
+  * [Detector API](Detector-API)
 * Training & Data
   * [Training Guide](Training-Guide)
   * [Detector Training](Detector-Training)

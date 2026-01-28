@@ -49,7 +49,21 @@ kiri-ocr train [OPTIONS]
 | `--device` | `cuda` or `cpu`. | `cuda` |
 | `--resume` | Resume from the latest checkpoint in output dir. | `False` |
 
-*See [Training Guide](Training-Guide) for full details.*
+**Model Architecture Arguments:**
+
+| Argument | Description | Default |
+| :--- | :--- | :--- |
+| `--encoder-dim` | Encoder hidden dimension. | `256` |
+| `--encoder-heads` | Encoder attention heads. | `8` |
+| `--encoder-layers` | Number of encoder layers. | `4` |
+| `--encoder-ffn-dim` | Encoder feedforward dimension. | `1024` |
+| `--decoder-dim` | Decoder hidden dimension. | `256` |
+| `--decoder-heads` | Decoder attention heads. | `8` |
+| `--decoder-layers` | Number of decoder layers. | `3` |
+| `--decoder-ffn-dim` | Decoder feedforward dimension. | `1024` |
+| `--dropout` | Dropout rate. | `0.15` |
+
+*See [Training Guide](Training-Guide) for full details and examples.*
 
 ---
 
