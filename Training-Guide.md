@@ -65,21 +65,97 @@ kiri-ocr train \
 
 ## 3. Configuration
 
-You can customize training parameters via command line or a config file.
+You can customize training parameters via command line or a YAML config file. The config file allows you to store and reuse complex configurations.
 
-**Important Parameters:**
+### Generating a Config File
 
-- `--height`: Image height (default: 48).
-- `--width`: Image width (default: 640).
-- `--ctc-weight`: Weight for CTC loss (0.0 to 1.0).
-- `--dec-weight`: Weight for Attention Decoder loss (0.0 to 1.0).
-- `--lr`: Learning rate.
-
-To generate a full config file:
 ```bash
-kiri-ocr init-config -o my_config.yaml
-# Edit my_config.yaml
-kiri-ocr train --config my_config.yaml
+kiri-ocr init-config -o training_config.yaml
+```
+
+### Configuration File Structure
+
+Here is a complete reference of the available options in `config.yaml`:
+
+```yaml
+# ==========================================
+# Kiri OCR Training Configuration
+# ==========================================
+
+# --- Image Dimensions ---
+# Must match what your model expects. Default is 48x640.
+height: 48
+width: 640
+
+# --- Training Hyperparameters ---
+batch_size: 32       # Reduce if running out of VRAM
+epochs: 100          # Total training passes
+lr: 0.0003           # Learning rate (AdamW optimizer)
+weight_decay: 0.01   # Regularization to prevent overfitting
+
+# --- Loss Balancing ---
+# Weights for the two loss functions. Sum typically 1.0.
+ctc_weight: 0.5      # Alignment-free loss (fast convergence)
+dec_weight: 0.5      # Attention decoder loss (better semantics)
+
+# --- Sequence Handling ---
+# Truncate sequences longer than this to prevent OOM
+max_seq_len: 512
+
+# --- Paths & IO ---
+output_dir: models               # Where to save checkpoints
+save_steps: 1000                 # Save freq (steps). 0 = save every epoch only.
+resume: false                    # Resume from 'latest.safetensors' in output_dir
+# from_model: path/to/model.pt   # Initialize from specific checkpoint
+
+# --- Hardware ---
+device: cuda                     # 'cuda' for GPU, 'cpu' for CPU
+
+# --- Dataset Configuration ---
+# OPTION 1: Hugging Face Dataset (Recommended)
+hf_dataset: mrrtmob/khmer_english_ocr_image_line
+hf_train_split: train
+hf_val_split: validation         # Optional, auto-detected if omitted
+hf_image_col: image
+hf_text_col: text
+
+# OPTION 2: Local Files (Comment out HF options if using this)
+# train_labels: data/train/labels.txt
+# val_labels: data/val/labels.txt
+# vocab: vocab.json              # Optional, auto-generated if missing
+
+# --- Model Architecture Customization ---
+# Leave commented to use defaults (Small: 256 dim, 4/3 layers)
+
+# Encoder (Transformer)
+# encoder_dim: 256
+# encoder_heads: 8
+# encoder_layers: 4
+# encoder_ffn_dim: 1024
+
+# Decoder (Transformer)
+# decoder_dim: 256
+# decoder_heads: 8
+# decoder_layers: 3
+# decoder_ffn_dim: 1024
+
+# Regularization
+# dropout: 0.15
+```
+
+### Running with Config
+
+Once you have edited your config file, pass it to the training command:
+
+```bash
+kiri-ocr train --config training_config.yaml
+```
+
+*Note: You can override config file values by passing command line arguments. CLI arguments take precedence.*
+
+```bash
+# Uses config.yaml but overrides epochs to 50
+kiri-ocr train --config config.yaml --epochs 50
 ```
 
 ## 4. Customizing Model Architecture
