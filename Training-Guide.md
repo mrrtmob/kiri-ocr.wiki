@@ -268,3 +268,130 @@ from kiri_ocr import OCR
 ocr = OCR(model_path="output_model/model.safetensors")
 text, _ = ocr.recognize_single_line_image("test_image.jpg")
 ```
+
+### Choosing Decode Method
+
+When loading your model, choose the decode method based on your needs:
+
+```python
+# Fast CTC for batch processing
+ocr = OCR(model_path="output_model/model.safetensors", decode_method="fast")
+
+# Accurate decoder for balanced quality (default)
+ocr = OCR(model_path="output_model/model.safetensors", decode_method="accurate")
+
+# Beam search for highest quality
+ocr = OCR(model_path="output_model/model.safetensors", decode_method="beam")
+```
+
+---
+
+## 8. Google Colab Training
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/mrrtmob/kiri-ocr/blob/main/notebooks/train_transformer.ipynb)
+
+```python
+# Cell 1: Setup
+!pip install -q kiri-ocr datasets
+
+from google.colab import drive
+drive.mount('/content/drive')
+
+# Cell 2: Train
+!kiri-ocr train \
+    --hf-dataset mrrtmob/khmer_english_ocr_image_line \
+    --output-dir /content/drive/MyDrive/kiri_models/v1 \
+    --height 48 \
+    --width 640 \
+    --batch-size 32 \
+    --epochs 100 \
+    --lr 0.0003 \
+    --ctc-weight 0.5 \
+    --dec-weight 0.5 \
+    --save-steps 5000 \
+    --device cuda
+
+# Cell 3: Test
+from kiri_ocr import OCR
+
+ocr = OCR(
+    model_path="/content/drive/MyDrive/kiri_models/v1/model.safetensors",
+    device="cuda"
+)
+
+text, confidence = ocr.recognize_single_line_image("test.png")
+print(f"'{text}' ({confidence:.1%})")
+```
+
+### Training Time Estimates (Colab T4 GPU)
+
+| Dataset Size | Epochs | Time |
+|--------------|--------|------|
+| 10K samples | 100 | ~10 hours |
+| 50K samples | 100 | ~24 hours |
+| 100K samples | 100 | ~48 hours |
+
+---
+
+## 9. Troubleshooting
+
+### Model outputs garbage/random characters
+
+**Cause:** Model not trained enough (need 50-100 epochs minimum)
+
+```bash
+# Check your model metadata
+python -c "
+import json
+with open('model_meta.json') as f:
+    meta = json.load(f)
+print(f\"Epoch: {meta.get('epoch', 'unknown')}\")
+print(f\"Step: {meta.get('step', 'unknown')}\")
+"
+```
+
+### Vocab file not found
+
+**Cause:** `vocab.json` must be in the same directory as the model
+
+```bash
+ls output/
+# Should show: vocab.json, model.safetensors, model_meta.json, etc.
+```
+
+### CUDA out of memory
+
+**Cause 1:** Batch size too large
+
+```bash
+kiri-ocr train --batch-size 16 ...
+```
+
+**Cause 2:** Very long text sequences in dataset
+
+```bash
+# Limit maximum sequence length
+kiri-ocr train --max-seq-len 256 ...
+```
+
+### Low confidence scores during inference
+
+Try different decode methods:
+
+```python
+# CTC tends to give more reliable confidence scores
+ocr = OCR(model_path="model.safetensors", decode_method="fast")
+
+# Or use decoder for better accuracy but slower
+ocr = OCR(model_path="model.safetensors", decode_method="accurate")
+```
+
+### Resume Training After Interruption
+
+```bash
+kiri-ocr train \
+    --hf-dataset mrrtmob/khmer_english_ocr_image_line \
+    --output-dir output \
+    --resume \
+    --device cuda
+```
