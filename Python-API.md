@@ -24,7 +24,7 @@ def __init__(
     padding=10,
     device="cpu",
     verbose=False,
-    decode_method="accurate",
+    use_beam_search=False,
     use_fp16=None
 )
 ```
@@ -40,33 +40,25 @@ def __init__(
 | `padding` | int | `10` | Pixels to pad around detected text boxes |
 | `device` | str | `"cpu"` | Computation device: `'cpu'` or `'cuda'` |
 | `verbose` | bool | `False` | Print detailed logs |
-| `decode_method` | str | `"accurate"` | Decoding method (see below) |
+| `use_beam_search` | bool | `False` | Use beam search for higher quality (slower) |
 | `use_fp16` | bool | `None` | Force FP16 precision on CUDA |
 
-**Decoding Methods (`decode_method`):**
+**Decoding Options (`use_beam_search`):**
 
-| Value | Alias | Description | Speed | Quality |
-|-------|-------|-------------|-------|---------|
-| `"fast"` | `"ctc"` | CTC greedy decoding (no decoder) | ⚡⚡⚡ Fastest | Good |
-| `"accurate"` | `"decoder"` | Greedy autoregressive decoder | ⚡⚡ Medium | Better |
-| `"beam"` | - | Beam search decoder | ⚡ Slowest | Best |
+| Value | Description | Speed | Quality |
+|-------|-------------|-------|---------|
+| `False` | Greedy decoding (default) | ⚡⚡ Fast | Good |
+| `True` | Beam search decoder | ⚡ Slower | Best |
 
 **Example:**
 
 ```python
-# Fast mode for batch processing
-ocr = OCR(decode_method="fast")
-
-# Accurate mode (default) for balanced quality
-ocr = OCR(decode_method="accurate")
+# Default greedy decoding (fast)
+ocr = OCR()
 
 # Beam search for highest quality
-ocr = OCR(decode_method="beam", device="cuda")
+ocr = OCR(use_beam_search=True, device="cuda")
 ```
-
-> **Deprecation Note:** The `use_beam_search` parameter is deprecated. Use `decode_method` instead:
-> - `use_beam_search=True` → `decode_method='beam'`
-> - `use_beam_search=False` → `decode_method='fast'`
 
 ---
 
@@ -159,7 +151,7 @@ def extract_text_stream_chars(
     self,
     image_path,
     mode="lines",
-    decode_method=None,
+    use_beam_search=None,
     verbose=False
 ) -> Generator[Dict, None, None]
 ```
@@ -167,7 +159,7 @@ def extract_text_stream_chars(
 **Parameters:**
 - `image_path` (str | Path): Document image path
 - `mode` (str): `'lines'` or `'words'`
-- `decode_method` (str, optional): Override instance decode_method
+- `use_beam_search` (bool, optional): Override instance setting
 - `verbose` (bool): Print progress
 
 **Yields:**
@@ -216,7 +208,7 @@ Stream characters from a single-line image (no detection).
 def recognize_streaming(
     self,
     image_path,
-    decode_method=None
+    use_beam_search=None
 ) -> Generator[Dict, None, None]
 ```
 
@@ -248,7 +240,7 @@ Low-level streaming from a preprocessed tensor.
 def recognize_region_streaming(
     self,
     image_tensor,
-    decode_method=None
+    use_beam_search=None
 ) -> Generator[Dict, None, None]
 ```
 
@@ -297,20 +289,20 @@ def recognize_region(self, image_tensor) -> Tuple[str, float]
 ```python
 from kiri_ocr import OCR
 
-ocr = OCR(device='cuda', decode_method='accurate')
+ocr = OCR(device='cuda')
 
 # Full document
-text, results = ocr.extract_text('invoice.pdf')
+text, results = ocr.extract_text('invoice.png')
 print(text)
 ```
 
-### Batch Processing (Fast Mode)
+### Batch Processing
 
 ```python
 from kiri_ocr import OCR
 from pathlib import Path
 
-ocr = OCR(decode_method='fast')  # Use CTC for speed
+ocr = OCR()  # Default greedy decoding
 
 for image in Path('documents/').glob('*.jpg'):
     text, _ = ocr.extract_text(image)
@@ -324,7 +316,7 @@ import tkinter as tk
 from kiri_ocr import OCR
 
 def process_with_streaming(image_path):
-    ocr = OCR(decode_method='accurate')
+    ocr = OCR()
     
     for chunk in ocr.extract_text_stream_chars(image_path):
         # Update UI with each character
@@ -341,7 +333,7 @@ def process_with_streaming(image_path):
 from kiri_ocr import OCR
 
 # Use beam search for best accuracy on important documents
-ocr = OCR(decode_method='beam', device='cuda')
+ocr = OCR(use_beam_search=True, device='cuda')
 text, results = ocr.extract_text('contract.png')
 
 # Check confidence
